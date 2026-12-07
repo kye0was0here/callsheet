@@ -2,31 +2,466 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Dial</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1a0f1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Call Sheet">
+<title>Joburg Call Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1a0f1f;color:#fff;font:18px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
-a{display:block;padding:22px 28px;border-radius:16px;background:#ff8fa3;color:#1a0f1f;font-weight:700;font-size:24px;text-decoration:none}
-p{color:#bfaecb;font-size:15px}
+/* VOICE work: a sales rep's call sheet, used one-handed on a phone between calls
+   IDEA the dialler's call list: each business is a card with one big call button and the outcome keys under it
+   PICTURE the live list itself, headed by a progress strip of every outcome so far
+   COLOUR plum-black ground, white ink, rose for calling, mint for interested/won, amber for callbacks, dusk for no answer
+   TYPE Inter Tight light for the big count, Inter for everything else
+   LAYOUT laptop: filters left, cards in two columns; phone: sticky search + tabs, one column of cards */
+:root{color-scheme:dark;--bg:#1a0f1f;--card:#24162b;--card2:#2d1d36;--line:#3d2b47;--ink:#fff;--mute:#bfaecb;--rose:#ff8fa3;--rose2:#ff6f88;--dusk:#8f7aa8;--mint:#7be0b0;--amber:#ffc46b;--grey:#7d6f86}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 120px max(16px,env(safe-area-inset-left))}
+header{padding:22px 0 14px}
+h1{font:700 clamp(28px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:18px 0 10px}
+.stat{background:var(--card);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font:300 clamp(28px,6vw,40px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:13px}
+.strip{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--card2);margin:6px 0 4px}
+.strip i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:13px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--c)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-size:16px;flex:1 1 90px;max-width:220px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.tabs button{flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs em{font-style:normal;opacity:.65;margin-left:6px;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;margin-top:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid transparent}
+.card.dialled{border-color:var(--rose)}
+.top{display:flex;gap:12px;align-items:flex-start}
+.sc{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:600 16px "Inter Tight",sans-serif;background:var(--card2);color:var(--mute)}
+.sc.hot{background:var(--rose);color:#1a0f1f}
+.nm{font-weight:600;font-size:17px;line-height:1.25;margin:0}
+.meta{color:var(--mute);font-size:14px;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12.5px;padding:3px 9px;border-radius:10px;background:var(--card2);color:var(--mute);white-space:nowrap}
+.tag.g{color:var(--mint)}.tag.r{color:var(--rose)}.tag.p{color:#e2c6ff;background:#3a2550}
+[data-oh]{display:contents}
+.oh{font-size:13px;font-weight:600;padding:3px 9px;border-radius:10px;white-space:nowrap}
+.oh.open{background:#1f3b30;color:var(--mint)}.oh.soon{background:#3e3020;color:var(--amber)}.oh.shut{background:var(--card2);color:var(--grey)}
+.tog{height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;flex:1 1 auto}
+.tog[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#1a0f1f}
+.tog#fprem[aria-pressed=true]{background:#e2c6ff;border-color:#e2c6ff}
+.tog#ffresh[aria-pressed=true]{background:var(--amber);border-color:var(--amber)}
+.callrow{display:flex;gap:8px}
+.call{-webkit-user-select:text;user-select:text;flex:1;display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:14px;background:var(--rose);color:#1a0f1f;font-weight:700;font-size:19px;text-decoration:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.call:active{background:var(--rose2)}
+.call svg{width:20px;height:20px}
+.cp{flex:none;width:56px;height:56px;border-radius:14px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px}
+.out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.out button{height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;font-size:13px;font-weight:500;line-height:1.1;padding:0 4px;cursor:pointer}
+.out button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#1a0f1f;font-weight:600}
+.state{font-size:13px;color:var(--mute)}
+.state b{color:var(--c);font-weight:600}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+a{color:var(--rose)}
+textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:8px 10px;font-size:16px;resize:vertical}
+.more{display:block;margin:18px auto;height:48px;padding:0 26px;border-radius:24px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.empty{color:var(--mute);padding:40px 0;text-align:center;grid-column:1/-1}
+#sync{font-size:13px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:none;gap:12px;align-items:center;z-index:9;font-size:15px;box-shadow:0 6px 24px #0008;max-width:calc(100% - 32px)}
+#toast button{border:0;background:var(--bg);color:var(--ink);border-radius:10px;height:40px;padding:0 14px;font-weight:600;cursor:pointer}
+#unlock{max-width:420px;margin:24px 0;display:grid;gap:10px}
+#unlock[hidden]{display:none}
+.locked .bar,.locked #stats,.locked #strip,.locked #legend,.locked #list,.locked #more,.locked #settings,.locked #sync{display:none}
+#unlock input,.settings input{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;width:100%}
+#unlock button,.settings button{height:48px;border-radius:12px;border:0;background:var(--rose);color:#1a0f1f;font-weight:700;font-size:16px;cursor:pointer;padding:0 18px}
+.settings button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.settings{margin-top:30px;background:var(--card);border-radius:16px;padding:6px 16px 14px;border:0}
+.settings p{color:var(--mute);font-size:14px;margin:8px 0}
+.settings .row{margin-top:8px}
+@media(min-width:900px){.bar{padding:14px 0}#q{flex:1 1 220px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
 </style>
 </head>
-<body>
-<div>
-<a id="call" href="#">Call</a>
-<p id="msg">Opening your phone app…<br>If nothing happens, tap the button.</p>
+<body class="locked">
+<div class="wrap">
+<header>
+  <h1 id="title">Joburg businesses with no website</h1>
+  <p class="sub" id="sub">Loading leads…</p>
+  <form id="unlock" hidden>
+    <label for="pw">Password for this call sheet</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button type="submit">Unlock</button>
+    <p class="sub" id="pwmsg"></p>
+  </form>
+  <div class="stats" id="stats"></div>
+  <div class="strip" id="strip"></div>
+  <div class="legend" id="legend"></div>
+</header>
+<div class="bar">
+  <div class="row">
+    <input id="q" type="search" placeholder="Search name, suburb, trade" autocomplete="off">
+    <select id="area" aria-label="Area"><option value="">All areas</option></select>
+    <select id="trade" aria-label="Trade"><option value="">All trades</option></select>
+    <select id="sort" aria-label="Sort"><option value="s">Best first</option><option value="new">Fewest reviews</option><option value="rc">Most reviews</option><option value="n">A–Z</option><option value="at">Last called</option></select>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="tog" id="fopen" aria-pressed="false">Open now</button>
+    <button class="tog" id="fprem" aria-pressed="false">Premium fit only</button>
+    <button class="tog" id="ffresh" aria-pressed="false">Fresh batch</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
 </div>
+<p id="sync"></p>
+<div id="list"></div>
+<button class="more" id="more" hidden>Show more</button>
+<details class="settings" id="settings">
+  <summary>Sync between phone and laptop</summary>
+  <p>Outcomes are saved on this device. To share them between devices, <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Call%20sheet%20sync" target="_blank" rel="noopener">create a GitHub token</a> with only the <b>gist</b> box ticked, then paste it here on each device. Outcomes are kept in a secret gist on your GitHub account.</p>
+  <div class="row"><input id="tok" type="password" placeholder="Paste token (ghp_…)" autocomplete="off"><button id="tokSave" type="button">Turn on sync</button></div>
+  <div class="row"><button id="tokOff" class="ghost" type="button">Turn off sync</button><button id="lock" class="ghost" type="button">Lock this device</button></div>
+</details>
+</div>
+<div id="toast"><span id="tmsg"></span><button id="undo">Undo</button></div>
 <script>
-// The number travels in the #hash, which browsers never send to the server.
-var n = decodeURIComponent(location.hash.slice(1)).replace(/[^+\d]/g, "");
-var a = document.getElementById("call");
-if (n) {
-  a.href = "tel:" + n;
-  a.textContent = "Call " + n;
-  location.href = "tel:" + n;
-} else {
-  a.style.display = "none";
-  document.getElementById("msg").textContent = "No number given.";
+{
+const ST = {
+  noanswer: {label: "No answer", c: "var(--dusk)"},
+  callback: {label: "Call back", c: "var(--amber)"},
+  interested: {label: "Keen", c: "var(--mint)"},
+  won: {label: "Sold", c: "#4fd18b"},
+  no: {label: "Not keen", c: "var(--grey)"},
+  taken: {label: "Has someone", c: "#b48ead"},
+};
+const TABS = [["todo", "To call"], ["noanswer", "No answer"], ["callback", "Call back"], ["interested", "Keen"], ["won", "Sold"], ["no", "Not keen"], ["taken", "Has someone"], ["all", "All"]];
+const PAGE = 40;
+const FILE = "callsheet-calls.json";
+const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const LSset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[ch]);
+const $ = id => document.getElementById(id);
+const phoneIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+
+let leads = [], calls = {}, tab = "todo", shown = PAGE, undoState = null, toastTimer = 0;
+const dialled = new Set();
+const gh = {token: LS("cs-token"), gist: LS("cs-gist")};
+let syncing = false, again = false, pushTimer = 0;
+try { calls = JSON.parse(LS("cs-calls") || "{}"); } catch (e) { calls = {}; }
+
+const fmtSA = new Intl.DateTimeFormat("en-GB", {timeZone: "Africa/Johannesburg", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function nowSA() {
+  const p = {};
+  for (const x of fmtSA.formatToParts(new Date())) p[x.type] = x.value;
+  return {d: DN.indexOf(p.weekday), m: +p.hour * 60 + +p.minute};
+}
+const fmtT = min => {
+  min %= 1440;
+  const h = Math.floor(min / 60), mm = min % 60, h12 = h % 12 || 12;
+  return h12 + (mm ? ":" + String(mm).padStart(2, "0") : "") + (h < 12 ? " am" : " pm");
+};
+// Open/closed state from Sunday-first minute ranges; ranges may run past midnight (end > 1440).
+function openState(l, now) {
+  if (!l.oh) return null;
+  const {d, m} = now;
+  for (const [a, b] of l.oh[d]) if (m >= a && m < b) return {open: true, left: b - m, at: b};
+  for (const [a, b] of l.oh[(d + 6) % 7]) if (b > 1440 && m < b - 1440) return {open: true, left: b - 1440 - m, at: b};
+  for (let k = 0; k < 7; k++) {
+    const starts = l.oh[(d + k) % 7].map(r => r[0]).filter(a => k > 0 || a > m).sort((x, y) => x - y);
+    if (starts.length) return {open: false, k, day: (d + k) % 7, at: starts[0]};
+  }
+  return {open: false};
+}
+function ohLabel(st) {
+  if (!st) return null;
+  if (st.open) return st.left <= 60 ? ["soon", `Closes soon · ${fmtT(st.at)}`] : ["open", `Open · closes ${fmtT(st.at)}`];
+  if (st.k === undefined) return ["shut", "Closed"];
+  const when = st.k === 0 ? "" : st.k === 1 ? "tomorrow " : DN[st.day] + " ";
+  return ["shut", `Closed · opens ${when}${fmtT(st.at)}`];
+}
+const ohHtml = l => { const x = ohLabel(openState(l, nowSA())); return x ? `<span class="oh ${x[0]}">${esc(x[1])}</span>` : ""; };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+const dayOf = iso => { const d = new Date(iso); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+const when = iso => {
+  if (!iso) return "";
+  const d = new Date(iso), t = d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+  return dayOf(iso) === today() ? "today " + t : d.toLocaleDateString([], {day: "numeric", month: "short"}) + " " + t;
+};
+
+// Each record carries u (last change, ms) so devices merge by newest change; cleared records stay as {u}.
+function save(id, data) {
+  const rec = data ? {...data} : {};
+  rec.u = Date.now();
+  calls[id] = rec;
+  LSset("cs-calls", JSON.stringify(calls));
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(sync, 1500);
+}
+
+async function api(path, opt = {}) {
+  const r = await fetch("https://api.github.com" + path, {...opt, headers: {Authorization: "Bearer " + gh.token, Accept: "application/vnd.github+json", ...(opt.body ? {"Content-Type": "application/json"} : {})}});
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+async function findGist() {
+  if (gh.gist) return;
+  for (let page = 1; page < 20; page++) {
+    const list = await api(`/gists?per_page=100&page=${page}`);
+    const g = list.find(x => x.files && x.files[FILE]);
+    if (g) { gh.gist = g.id; break; }
+    if (list.length < 100) break;
+  }
+  if (!gh.gist) {
+    const g = await api("/gists", {method: "POST", body: JSON.stringify({description: "Call sheet outcomes", public: false, files: {[FILE]: {content: "{}"}}})});
+    gh.gist = g.id;
+  }
+  LSset("cs-gist", gh.gist);
+}
+async function sync() {
+  if (!gh.token) { $("sync").textContent = "Outcomes are saved on this device. Turn on sync at the bottom to share them with your other devices."; return; }
+  if (syncing) { again = true; return; }
+  syncing = true;
+  try {
+    await findGist();
+    const g = await api("/gists/" + gh.gist);
+    const f = g.files[FILE];
+    let txt = f ? f.content : "{}";
+    if (f && f.truncated) txt = await (await fetch(f.raw_url)).text();
+    const remote = JSON.parse(txt || "{}");
+    let changed = false;
+    for (const [id, r] of Object.entries(remote)) {
+      const l = calls[id];
+      if (!l || (r.u || 0) > (l.u || 0)) { calls[id] = r; changed = true; }
+    }
+    LSset("cs-calls", JSON.stringify(calls));
+    const push = Object.entries(calls).some(([id, l]) => !remote[id] || (l.u || 0) > (remote[id].u || 0));
+    if (push) await api("/gists/" + gh.gist, {method: "PATCH", body: JSON.stringify({files: {[FILE]: {content: JSON.stringify(calls)}}})});
+    $("sync").textContent = "Synced " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+    if (changed && leads.length) {
+      const ae = document.activeElement;
+      if (!(ae && ae.matches && ae.matches("[data-note]"))) render(); else stats();
+    }
+  } catch (e) {
+    $("sync").textContent = e.message === "401" ? "Your sync token was rejected. Check it at the bottom of the page." : "Couldn't sync just now. Changes are saved on this device and will sync when you're back online.";
+  } finally {
+    syncing = false;
+    if (again) { again = false; sync(); }
+  }
+}
+
+function setStatus(id, s) {
+  const prev = calls[id] && calls[id].s || calls[id] && calls[id].note ? {...calls[id]} : null;
+  const cur = calls[id] || {};
+  const next = cur.s === s ? null : {...cur, s, at: new Date().toISOString(), tries: (cur.tries || 0) + (cur.s === s ? 0 : 1)};
+  if (!next && cur.note) save(id, {note: cur.note}); else save(id, next && {...next, u: undefined});
+  dialled.delete(id);
+  const lead = leads.find(l => l.id === id);
+  toast(next ? `${lead ? lead.n : "Lead"} → ${ST[s].label}` : "Status cleared", {id, prev});
+  render();
+}
+
+function toast(msg, u) {
+  undoState = u;
+  $("tmsg").textContent = msg;
+  $("undo").style.display = u ? "" : "none";
+  $("toast").style.display = "flex";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").style.display = "none"; undoState = null; }, 5000);
+}
+
+function inTab(l) {
+  const s = calls[l.id] && calls[l.id].s;
+  if (tab === "all") return true;
+  if (tab === "todo") return !s;
+  return s === tab;
+}
+
+function filtered() {
+  const q = $("q").value.trim().toLowerCase(), a = $("area").value, t = $("trade").value;
+  const op = $("fopen").getAttribute("aria-pressed") === "true", pr = $("fprem").getAttribute("aria-pressed") === "true", fr = $("ffresh").getAttribute("aria-pressed") === "true";
+  const now = nowSA();
+  return leads.filter(l => (!a || l.a === a) && (!t || l.t === t) && (!pr || l.pr) && (!fr || l.fr) &&
+    (!op || (openState(l, now) || {}).open) &&
+    (!q || (l.n + " " + l.sub + " " + l.a + " " + l.c + " " + l.t + " " + l.ph).toLowerCase().includes(q)));
+}
+
+function card(l) {
+  const c = calls[l.id] || {}, s = c.s;
+  const tags = [
+    `<span data-oh>${ohHtml(l)}</span>`,
+    l.pr ? '<span class="tag p">Premium fit</span>' : "",
+    l.fr ? '<span class="tag g">Fresh</span>' : "",
+    l.mob ? '<span class="tag g">Mobile number</span>' : '<span class="tag">Landline</span>',
+    l.web === "social" ? '<span class="tag r">Social page only</span>' : '<span class="tag r">No website</span>',
+    l.cl ? "" : '<span class="tag">Unclaimed on Google</span>',
+  ].join("");
+  const rating = l.r ? `★ ${esc(l.r)} · ${esc(l.rc)} review${l.rc === 1 ? "" : "s"}` : "No reviews yet";
+  const outs = Object.entries(ST).map(([k, v]) =>
+    `<button style="--c:${v.c}" data-s="${k}" aria-pressed="${s === k}">${v.label}</button>`).join("");
+  const state = s ? `<div class="state" style="--c:${ST[s].c}"><b>${ST[s].label}</b> · ${esc(when(c.at))}${c.tries > 1 ? ` · ${esc(c.tries)} calls` : ""}</div>` : "";
+  const maps = /^https:\/\//.test(l.m) ? `<dt>Map</dt><dd><a href="${esc(l.m)}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : "";
+  const social = l.wu && /^https:\/\//.test(l.wu) ? `<dt>Online</dt><dd><a href="${esc(l.wu)}" target="_blank" rel="noopener">${esc(l.wu.replace(/^https:\/\/(www\.)?/, "").slice(0, 40))}</a></dd>` : "";
+  return `<article class="card${dialled.has(l.id) ? " dialled" : ""}" data-id="${esc(l.id)}">
+  <div class="top"><div class="sc${l.s >= 70 ? " hot" : ""}" title="Lead score">${esc(l.s)}</div>
+    <div><h2 class="nm">${esc(l.n)}</h2><div class="meta">${esc(l.c || l.t)} · ${esc(l.sub || l.a)}${l.sub && l.sub !== l.a ? ", " + esc(l.a) : ""}</div><div class="meta">${rating}</div></div></div>
+  <div class="tags">${tags}</div>
+  <div class="callrow"><a class="call" href="tel:${esc(l.tel)}" data-call="${esc(l.ph)}">${phoneIcon}${esc(l.ph)}</a><button class="cp" data-copy="${esc(l.ph)}" aria-label="Copy number">Copy</button></div>
+  ${dialled.has(l.id) ? '<div class="state">How did the call go?</div>' : state}
+  <div class="out">${outs}</div>
+  <details><summary>Details &amp; notes</summary><dl>
+    <dt>Address</dt><dd>${esc(l.ad)}</dd>
+    ${l.h ? `<dt>Hours</dt><dd>${esc(l.h)}</dd>` : ""}
+    <dt>Trade</dt><dd>${esc(l.t)}</dd>${social}${maps}</dl>
+    <textarea data-note placeholder="Notes: who you spoke to, best time, what they want">${esc(c.note || "")}</textarea></details>
+</article>`;
+}
+
+function render() {
+  const base = filtered();
+  const counts = {todo: 0, all: base.length};
+  for (const k in ST) counts[k] = 0;
+  for (const l of base) { const s = calls[l.id] && calls[l.id].s; counts[s || "todo"]++; }
+  $("tabs").innerHTML = TABS.map(([k, v]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${v}<em>${counts[k]}</em></button>`).join("");
+
+  let rows = base.filter(inTab);
+  const sort = $("sort").value;
+  if (sort === "rc") rows.sort((a, b) => b.rc - a.rc);
+  else if (sort === "new") rows.sort((a, b) => a.rc - b.rc || b.s - a.s);
+  else if (sort === "n") rows.sort((a, b) => a.n.localeCompare(b.n));
+  else if (sort === "at") rows.sort((a, b) => ((calls[b.id] || {}).at || "").localeCompare((calls[a.id] || {}).at || ""));
+  else rows.sort((a, b) => b.s - a.s);
+  $("list").innerHTML = rows.length ? rows.slice(0, shown).map(card).join("")
+    : `<p class="empty">${$("fopen").getAttribute("aria-pressed") === "true" ? "Nobody on this list is open right now. Turn off Open now to see everyone." : tab === "todo" ? "Nothing left to call with these filters." : "No leads here yet."}</p>`;
+  $("more").hidden = rows.length <= shown;
+  $("more").textContent = `Show more (${rows.length - shown} left)`;
+  stats();
+}
+
+function stats() {
+  const all = leads.length, vals = leads.map(l => calls[l.id]).filter(c => c && c.s);
+  const done = vals.length, td = vals.filter(c => c.at && dayOf(c.at) === today()).length;
+  const n = k => vals.filter(c => c.s === k).length;
+  $("stats").innerHTML = [
+    [done, `called of ${all.toLocaleString()}`], [td, "calls today"],
+    [n("interested") + n("callback"), "keen or call back"], [n("won"), "sold"],
+  ].map(([v, t]) => `<div class="stat"><b>${v.toLocaleString()}</b><span>${t}</span></div>`).join("");
+  $("strip").innerHTML = Object.entries(ST).map(([k, v]) => `<i style="width:${all ? n(k) / all * 100 : 0}%;background:${v.c}"></i>`).join("");
+  $("legend").innerHTML = Object.entries(ST).map(([k, v]) => `<span style="--c:${v.c}">${v.label} ${n(k)}</span>`).join("") +
+    `<span style="--c:var(--card2)">Not called ${all - done}</span>`;
+}
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; shown = PAGE; render(); } });
+for (const id of ["q", "area", "trade", "sort"]) $(id).addEventListener("input", () => { shown = PAGE; render(); });
+$("more").addEventListener("click", () => { shown += PAGE; render(); });
+for (const id of ["fopen", "fprem", "ffresh"]) $(id).addEventListener("click", () => {
+  const b = $(id); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+  shown = PAGE; render();
+});
+setInterval(() => {
+  const byId = new Map(leads.map(l => [l.id, l]));
+  for (const el of document.querySelectorAll("#list .card")) {
+    const l = byId.get(el.dataset.id), slot = el.querySelector("[data-oh]");
+    if (l && slot) slot.innerHTML = ohHtml(l);
+  }
+}, 60000);
+$("undo").addEventListener("click", () => {
+  if (!undoState) return;
+  save(undoState.id, undoState.prev);
+  undoState = null; $("toast").style.display = "none"; render();
+});
+$("list").addEventListener("click", e => {
+  const art = e.target.closest(".card"); if (!art) return;
+  const id = art.dataset.id;
+  const sb = e.target.closest("[data-s]");
+  if (sb) return setStatus(id, sb.dataset.s);
+  const cl = e.target.closest("[data-call]");
+  if (cl) {
+    dialled.add(id); setTimeout(render, 300); return;
+  }
+  const cp = e.target.closest("[data-copy]");
+  if (cp) {
+    const done = ok => { cp.textContent = ok ? "Copied" : "—"; setTimeout(() => cp.textContent = "Copy", 1500); };
+    try { navigator.clipboard.writeText(cp.dataset.copy).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+  }
+});
+$("list").addEventListener("change", e => {
+  if (!e.target.matches("[data-note]")) return;
+  const id = e.target.closest(".card").dataset.id, note = e.target.value.trim();
+  const cur = calls[id] || {};
+  if ((cur.note || "") === note) return;
+  const next = {...cur, note};
+  if (!note) delete next.note;
+  save(id, next);
+  toast("Note saved", null);
+});
+
+const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function decrypt(pack, pass) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name: "PBKDF2", salt: b64(pack.salt), iterations: pack.iter, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: b64(pack.iv)}, key, b64(pack.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function start() {
+  const areas = [...new Set(leads.map(l => l.a))].sort(), trades = [...new Set(leads.map(l => l.t))].sort();
+  $("area").innerHTML = '<option value="">All areas</option>' + areas.map(a => `<option>${esc(a)}</option>`).join("");
+  $("trade").innerHTML = '<option value="">All trades</option>' + trades.map(t => `<option>${esc(t)}</option>`).join("");
+  const mob = leads.filter(l => l.mob).length;
+  $("sub").textContent = `${leads.length.toLocaleString()} businesses across ${areas.length} areas and ${trades.length} trades, from Google Maps. ${mob.toLocaleString()} have a mobile number, ${leads.filter(l => l.pr).length.toLocaleString()} look able to pay for a premium package. Times shown are Joburg time.`;
+  $("unlock").hidden = true;
+  document.body.classList.remove("locked");
+  render();
+  sync();
+  setInterval(sync, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+}
+
+async function load() {
+  let pack;
+  try { pack = await (await fetch("leads.enc", {cache: "no-cache"})).json(); }
+  catch (e) { $("sub").textContent = "Couldn't load the lead list. Check your connection and reload."; return; }
+  const saved = LS("cs-pass");
+  if (saved) {
+    try { leads = await decrypt(pack, saved); return start(); } catch (e) { LSset("cs-pass", null); }
+  }
+  $("sub").textContent = "Enter your password to open the call sheet.";
+  $("unlock").hidden = false;
+  $("unlock").addEventListener("submit", async e => {
+    e.preventDefault();
+    const pass = $("pw").value.trim();
+    $("pwmsg").textContent = "Unlocking…";
+    try { leads = await decrypt(pack, pass); LSset("cs-pass", pass); $("pwmsg").textContent = ""; start(); }
+    catch (err) { $("pwmsg").textContent = "That password didn't work. Check it and try again."; }
+  });
+}
+
+$("tokSave").addEventListener("click", () => {
+  const t = $("tok").value.trim();
+  if (!t) return;
+  gh.token = t; gh.gist = null; LSset("cs-token", t); LSset("cs-gist", null); $("tok").value = "";
+  $("sync").textContent = "Connecting sync…"; sync();
+});
+$("tokOff").addEventListener("click", () => {
+  gh.token = null; gh.gist = null; LSset("cs-token", null); LSset("cs-gist", null); sync();
+});
+$("lock").addEventListener("click", () => {
+  LSset("cs-pass", null); LSset("cs-token", null); LSset("cs-gist", null); LSset("cs-calls", null); location.reload();
+});
+load();
 }
 </script>
 </body>

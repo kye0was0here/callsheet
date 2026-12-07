@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dial</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1a0f1f;color:#fff;font:18px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+a{display:block;padding:22px 28px;border-radius:16px;background:#ff8fa3;color:#1a0f1f;font-weight:700;font-size:24px;text-decoration:none}
+p{color:#bfaecb;font-size:15px}
+</style>
+</head>
+<body>
+<div>
+<a id="call" href="#">Call</a>
+<p id="msg">Opening your phone app…<br>If nothing happens, tap the button.</p>
+</div>
+<script>
+// The number travels in the #hash, which browsers never send to the server.
+var n = decodeURIComponent(location.hash.slice(1)).replace(/[^+\d]/g, "");
+var a = document.getElementById("call");
+if (n) {
+  a.href = "tel:" + n;
+  a.textContent = "Call " + n;
+  location.href = "tel:" + n;
+} else {
+  a.style.display = "none";
+  document.getElementById("msg").textContent = "No number given.";
+}
+</script>
+</body>
+</html>
